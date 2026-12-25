@@ -14,7 +14,7 @@ addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mouse.tx=e.client
 /* ---------- opening ---------- */
 const open=$('.open'),stage=$('.stage'),sheet=$('.sheet'),ctx=sheet.getContext('2d'),line=$('.line'),front=$('.front');
 let wall=null,geo=null,lit=0,drift=0,push=0,lastY=scrollY,sheetKey='';
-let warmed=false,warming=false,wallUp=false;const arrive=()=>{wallUp=true;if(warmed)setTimeout(light,60)};
+let warmed=false,warming=false,wallUp=false,warmEnd=null,pressed=false;const arrive=()=>{wallUp=true;if(warmed)setTimeout(light,60)};
 const light=()=>{if(lit)return;lit=performance.now();requestAnimationFrame(()=>requestAnimationFrame(()=>stage.classList.add('lit')));setTimeout(()=>stage.classList.add('done'),calm?60:1900)};
 try{const small=Math.min(innerWidth,innerHeight)<700||touch;wall=new Wall($('.wall'),small?{still:'p/wall-t.webp',video:calm?'':'v/wall-t.mp4',cols:2,rows:4,onready:arrive}:{still:'p/wall.webp',video:calm?'':'v/wall.mp4',cols:4,rows:4,onready:arrive})}
 catch(e){wall=null;stage.style.background='#000 url(p/wall.webp) center/cover';light()}
@@ -140,7 +140,7 @@ function looking(dt,t){
 const nav=$('#nav'),keys=$$('.keys i'),keyBox=$('.keys'),lift=keys.map(()=>0),tones=$$('[data-tone]');
 $$('.dots button').forEach(b=>b.addEventListener('click',()=>{const w=$('.w2');w.style.setProperty('--c',b.style.getPropertyValue('--c'));w.style.setProperty('--t',b.style.getPropertyValue('--t'))}));
 const spot=el=>el.id==='top'?0:el.id==='work'?at(el):at(el)+parseFloat(getComputedStyle(el).paddingTop)-105;
-$$('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{const h=a.getAttribute('href');if(h.length<2||a===send&&h!=='#contact')return;const el=$(h);if(!el)return;e.preventDefault();jump(spot(el),1.6);if(e.detail===0){el.tabIndex=-1;el.focus({preventScroll:true})}}));
+$$('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{const h=a.getAttribute('href');if(h.length<2||a===send&&h!=='#contact')return;const el=$(h);if(!el)return;e.preventDefault();/* the page has its real heights only once the rehearsal is over */pressed=true;if(warming&&warmEnd)warmEnd();jump(spot(el),1.6);if(e.detail===0){el.tabIndex=-1;el.focus({preventScroll:true})}}));
 if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('seen');io.unobserve(e.target)}}),{threshold:.45});$$('.steps li').forEach(l=>io.observe(l))}else $$('.steps li').forEach(l=>l.classList.add('seen'));
 function fitLines(){const box=$('.lines');$$('a',box).forEach(a=>{a.style.fontSize='100px';const w=a.getBoundingClientRect().width;a.style.fontSize=Math.floor(box.clientWidth/w*1000)/10+'px'})}
 function playKeys(dt){const r=keyBox.getBoundingClientRect();if(r.top>innerHeight||r.bottom<0)return;const vis=clamp((innerHeight-r.top)/r.height),mx=(mouse.x+1)/2*(keys.length-1);keys.forEach((k,j)=>{const near=touch?0:Math.exp(-Math.pow((j-mx)/1.6,2)),want=calm?.6:smooth(clamp(vis*1.7-Math.abs(j-(keys.length-1)/2)*.05))*(.45+.2*Math.sin(j*1.7+performance.now()*.0011))+near*.35;lift[j]+=(want-lift[j])*(1-Math.exp(-dt*8));k.style.transform=`translate3d(0,${(66-lift[j]*62).toFixed(2)}%,0)`})}
@@ -151,13 +151,13 @@ let last=performance.now();
 function frame(now){
  requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(lenis)lenis.raf(now);const y=scrollY,t=now/1000,v=Math.abs(y-lastY)/innerHeight;push=Math.min(1.1,push+v*1.1);lastY=y;
  mouse.x+=(mouse.tx-mouse.x)*(1-Math.exp(-dt*5));mouse.y+=(mouse.ty-mouse.y)*(1-Math.exp(-dt*5));
- opening(y,dt,t);if(!warming)working(y,dt);looking(dt,t);playKeys(dt);
+ opening(y,dt,t);if(warming&&warmEnd&&y>innerHeight*1.8)warmEnd();/* a very fast scroller is about to reach the shelf */if(!warming)working(y,dt);looking(dt,t);playKeys(dt);
  let tone='';for(const s of tones){const r=s.getBoundingClientRect();if(r.top<44&&r.bottom>44)tone=s.dataset.tone}nav.classList.toggle('on-light',tone==='light');
 }
 // Draw the later parts once, invisibly, while the letters are still plain white, so nothing has to be prepared mid-scroll.
 function warm(){
  const main=$('main'),end=()=>{if(warmed)return;warmed=true;warming=false;run.classList.remove('warm');looksEl.classList.remove('warm');main.style.minHeight='';cap.classList.remove('swap');shelf.up=null;shelf.go(0,true);looks.go(0,true);resize(true);shelf.moving=looks.moving=true;data[0].v&&!seenWork&&data[0].v.pause();if(wallUp||!wall)setTimeout(light,60)};
- if(calm||scrollY>innerHeight*.5){end();return}
+ warmEnd=end;if(calm||pressed||scrollY>innerHeight*.5){end();return}
  setTimeout(end,1600);warming=true;main.style.minHeight=main.offsetHeight+'px';run.classList.add('warm');looksEl.classList.add('warm');let n=0,shown=0;
  const go=()=>{if(warmed)return;n++;if(n>27){shelf.go(0);shelf.moving=true;shelf.step(.03);looks.step(.05);if(n>70)cap.classList.toggle('swap',n%16<8)}const k=n%6;if(n<=27){shelf.up=n<6?shelf.li.map((_,j)=>clamp(.9-j*.045-n*.12)):null;if(k===1)shelf.go(Math.floor(n/6)+1);if(n===9)cap.classList.add('swap');if(n===13)cap.classList.remove('swap');if(n%7===1)looks.go(1+Math.floor(n/7)%3);shelf.moving=looks.moving=true;shelf.step(.03);looks.step(.05)}if(n>27&&(n>110||data[0].v&&data[0].v.classList.contains('on')&&++shown>40))end();else requestAnimationFrame(go)};
  const im=[0,1,2].map(i=>{poster(i);return data[i].im.decode?data[i].im.decode().catch(()=>{}):0});Promise.race([Promise.all(im),new Promise(r=>setTimeout(r,700))]).then(()=>{clip(0,true);requestAnimationFrame(go)});
