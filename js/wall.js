@@ -4,7 +4,7 @@
 const VS=`#version 300 es
 in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
 const FS=`#version 300 es
-precision highp float;uniform vec2 R,G,pan,off;uniform float Z,D,gap,rad,fog,dim;uniform mat3 M;uniform sampler2D tx;out vec4 o;
+precision highp float;uniform vec2 R,G,pan,off;uniform float Z,D,gap,rad,fog,dim,paper;uniform mat3 M;uniform sampler2D tx;out vec4 o;
 void main(){
  vec2 p=(gl_FragCoord.xy-.5*R)/R.x*Z;vec3 E=vec3(0.,0.,D),d=vec3(p,-D);
  float t=-dot(E,M[2])/dot(d,M[2]);vec3 h=E+t*d;vec2 w=vec2(dot(h,M[0]),dot(h,M[1]))+pan;
@@ -16,8 +16,8 @@ void main(){
  vec2 f=clamp(l/vec2(iw,ih),0.,1.);f.y=1.-f.y;f=mix(vec2(.006,.009),vec2(.994,.991),f);
  vec2 c=vec2(mod(col,G.x),mod(row+floor(col/G.x)*2.+1.,G.y)),k=1./(vec2(iw,ih)*G);
  vec3 g=textureGrad(tx,(c+f)/G,dx*k*.8,dy*k*.8).rgb;
- float a=clamp(1.-(t-1.)*fog,0.,1.);o=vec4(g*m*a*dim,1.);
- if(t<0.)o=vec4(0.,0.,0.,1.);
+ float a=clamp(1.-(t-1.)*fog,0.,1.);o=vec4(mix(vec3(paper),g*dim,m)*mix(a,1.,paper),1.);
+ if(t<0.)o=vec4(vec3(paper),1.);
 }`;
 class Wall{
  constructor(canvas,o){
@@ -37,7 +37,7 @@ class Wall{
   gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS)&&!gl.isContextLost())throw new Error('wall '+gl.getProgramInfoLog(p));
   gl.useProgram(p);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const a=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
-  this.u={};for(const n of ['R','G','pan','off','Z','D','gap','rad','fog','dim','M'])this.u[n]=gl.getUniformLocation(p,n);
+  this.u={};for(const n of ['R','G','pan','off','Z','D','gap','rad','fog','dim','paper','M'])this.u[n]=gl.getUniformLocation(p,n);
   this.t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
  }
  put(src){const gl=this.gl;gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);gl.generateMipmap(gl.TEXTURE_2D)}
@@ -50,7 +50,7 @@ class Wall{
   // columns of Rx*Ry*Rz
   gl.uniformMatrix3fv(u.M,false,[c*e,a*f+b*d*e,b*f-a*d*e, -c*f,a*e-b*d*f,b*e+a*d*f, d,-b*c,a*c]);
   gl.uniform2f(u.R,this.c.width,this.c.height);gl.uniform2f(u.G,this.o.cols,this.o.rows);gl.uniform2f(u.pan,s.px,s.py);gl.uniform2f(u.off,s.o1,s.o2);
-  gl.uniform1f(u.Z,s.z);gl.uniform1f(u.D,s.z*1.15);gl.uniform1f(u.gap,s.gap);gl.uniform1f(u.rad,.035);gl.uniform1f(u.fog,s.fog);gl.uniform1f(u.dim,s.dim);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.uniform1f(u.Z,s.z);gl.uniform1f(u.D,s.z*1.15);gl.uniform1f(u.gap,s.gap);gl.uniform1f(u.rad,.035);gl.uniform1f(u.fog,s.fog);gl.uniform1f(u.dim,s.dim);gl.uniform1f(u.paper,s.paper||0);gl.drawArrays(gl.TRIANGLES,0,3);
  }
 }
 window.Wall=Wall;

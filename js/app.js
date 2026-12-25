@@ -4,7 +4,8 @@
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],root=document.documentElement;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,touch=matchMedia('(pointer:coarse)').matches;
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t),part=(p,a,b)=>clamp((p-a)/(b-a)),ink=c=>{const n=parseInt(c.slice(1),16);return ((n>>16)*.299+(n>>8&255)*.587+(n&255)*.114)>140?'#000':'#fff'};
-const A=new Path2D('M0 100V50a50 50 0 0 1 100 0V100H56.5V77a6.5 6.5 0 0 0-13 0V100ZM43.5 50a6.5 6.5 0 0 0 13 0V37a6.5 6.5 0 0 0-13 0Z'),Z=new Path2D('M28.75 0H100V29.5H46a6.5 6.5 0 0 0 0 13H71.25a28.75 28.75 0 0 1 0 57.5H0V70.5H54a6.5 6.5 0 0 0 0-13H28.75a28.75 28.75 0 0 1 0-57.5Z');
+/* The logo, cut like paper. Both letters share one set of coordinates: 208 wide, from 5 above to 105 below. */
+const A=new Path2D('M2 101L36 0L77 -3L114 99L75 102.5L62 79L45.5 81L40.5 101.5ZM48.5 61L67 58L56 24Z'),Z=new Path2D('M95 25Q97 -4 136 -4L187 0L195 29L138 34L189 49.5Q210 57 206 79Q201 103 163 103.5L119 99.5L115 63.5L166 69L114 55Q93 49 95 25Z');
 root.classList.add('js');try{history.scrollRestoration='manual'}catch(e){}
 let lenis=null;try{if(!calm&&window.Lenis)lenis=new Lenis({lerp:.11,wheelMultiplier:1,anchors:false})}catch(e){}
 const jump=(y,t)=>{if(lenis)lenis.scrollTo(y,{duration:t||1.3,easing:x=>1-Math.pow(1-x,4)});else scrollTo({top:y,behavior:'auto'})};
@@ -20,8 +21,8 @@ try{const small=Math.min(innerWidth,innerHeight)<700||touch;wall=new Wall($('.wa
 catch(e){wall=null;stage.style.background='#000 url(p/wall.webp) center/cover';light()}
 setTimeout(light,3500);
 function measure(){
- const r=stage.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),W=stage.clientWidth,H=stage.clientHeight,b=$$('.letters svg').map(s=>{const q=s.getBoundingClientRect();return{x:q.left-r.left,y:q.top-r.top,k:q.width/100}});
- sheet.width=Math.round(W*d);sheet.height=Math.round(H*d);const f={x:b[0].x+22*b[0].k,y:b[0].y+69*b[0].k};geo={W,H,d,b,f,big:Math.max(W/(41*b[0].k),H/(60*b[0].k))*1.06,top:at(open),run:open.offsetHeight-H};
+ const r=stage.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),W=stage.clientWidth,H=stage.clientHeight,b=$$('.letters svg').map(s=>{const q=s.getBoundingClientRect();const v=s.viewBox.baseVal,k=q.width/v.width;return{x:q.left-r.left-v.x*k,y:q.top-r.top-v.y*k,k}});
+ sheet.width=Math.round(W*d);sheet.height=Math.round(H*d);/* the camera flies through solid paper: the top of the S on a wide screen, the leg of the A on a tall one */const [i,fx,fy,fw,fh]=W>H?[1,143.5,15,60,30]:[0,79.5,62.5,24,50],f={x:b[i].x+fx*b[i].k,y:b[i].y+fy*b[i].k};geo={W,H,d,b,f,big:Math.max(W/(fw*b[i].k),H/(fh*b[i].k))*1.04,top:at(open),run:open.offsetHeight-H};
  if(wall){const q=Math.min(d,touch?2:1.5,2560/W);wall.size(Math.round(W*q),Math.round(H*q))}sheetKey='';root.classList.add('sheeted');
 }
 function drawSheet(p){
@@ -29,7 +30,7 @@ function drawSheet(p){
  if(e>=1){sheet.style.visibility='hidden';return}sheet.style.visibility='';
  const {W,H,d,b,f,big}=geo,g=e*e*(1.6-.6*e),s=Math.pow(big,g),c=smooth(clamp(g*1.15)),cx=mix(f.x,W/2,c),cy=mix(f.y,H/2,c);
  ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='source-over';ctx.fillStyle='#000';ctx.fillRect(0,0,sheet.width,sheet.height);ctx.globalCompositeOperation='destination-out';
- b.forEach((q,i)=>{const k=q.k*s*d;ctx.setTransform(k,0,0,k,(cx+(q.x-f.x)*s)*d,(cy+(q.y-f.y)*s)*d);ctx.fill(i?Z:A,'evenodd')});
+ b.forEach((q,i)=>{const k=q.k*s*d;ctx.setTransform(k,0,0,k,(cx+(q.x-f.x)*s)*d,(cy+(q.y-f.y)*s)*d);ctx.fill(i?Z:A,'evenodd');/* a thin white cut edge, so the letters read over dark websites too */ctx.save();ctx.globalCompositeOperation='source-over';ctx.clip(i?Z:A,'evenodd');ctx.strokeStyle='#fff';ctx.lineWidth=2.2/Math.pow(s,.75);ctx.stroke(i?Z:A);ctx.restore()});
 }
 function opening(y,dt,t){
  const p=calm?0:clamp((y-geo.top)/geo.run),near=y<geo.top+open.offsetHeight&&!document.hidden;
@@ -39,7 +40,7 @@ function opening(y,dt,t){
  const fly=part(p,0,.62),flat=smooth(part(p,.6,.96)),tall=geo.W<geo.H,z0=tall?2.15:3.5;
  drift+=dt*(calm?0:.055)+push*dt;push*=Math.exp(-dt*3.2);
  const sway=calm?0:Math.sin(t*.22)*.035;
- wall.draw({rx:mix(tall?-.36:-.62,0,flat)+mouse.y*.05*(1-flat*.6),ry:mix(tall?.1:.2,0,flat)+mouse.x*.09*(1-flat*.6),rz:mix(tall?.2:.24,0,flat)+sway*(1-flat),z:z0*mix(1,.82,smooth(fly))*mix(1,tall?1.0:1.12,flat),px:tall?.5*0+.02:.5,py:0,o1:drift,o2:-drift,gap:.035,fog:mix(tall?.3:.75,0,flat),dim:1});
+ wall.draw({rx:mix(tall?-.36:-.62,0,flat)+mouse.y*.05*(1-flat*.6),ry:mix(tall?.1:.2,0,flat)+mouse.x*.09*(1-flat*.6),rz:mix(tall?.2:.24,0,flat)+sway*(1-flat),z:z0*mix(1,.82,smooth(fly))*mix(1,tall?1.0:1.12,flat),px:tall?.5*0+.02:.5,py:0,o1:drift,o2:-drift,gap:.035,fog:mix(tall?.3:.75,0,flat),dim:1,paper:1});
 }
 
 /* ---------- the shelf: pills that open into windows ---------- */
@@ -152,7 +153,7 @@ function frame(now){
  requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(lenis)lenis.raf(now);const y=scrollY,t=now/1000,v=Math.abs(y-lastY)/innerHeight;push=Math.min(1.1,push+v*1.1);lastY=y;
  mouse.x+=(mouse.tx-mouse.x)*(1-Math.exp(-dt*5));mouse.y+=(mouse.ty-mouse.y)*(1-Math.exp(-dt*5));
  opening(y,dt,t);if(warming&&warmEnd&&y>innerHeight*1.8)warmEnd();/* a very fast scroller is about to reach the shelf */if(!warming)working(y,dt);looking(dt,t);playKeys(dt);
- let tone='';for(const s of tones){const r=s.getBoundingClientRect();if(r.top<44&&r.bottom>44)tone=s.dataset.tone}nav.classList.toggle('on-light',tone==='light');
+ let tone='';for(const s of tones){const r=s.getBoundingClientRect();if(r.top<44&&r.bottom>44)tone=s.dataset.tone}if(!tone&&geo&&!calm&&y>geo.top+geo.run*(geo.W>geo.H?.57:.33))tone='light';nav.classList.toggle('on-light',tone==='light');
 }
 // Draw the later parts once, invisibly, while the letters are still plain white, so nothing has to be prepared mid-scroll.
 function warm(){
