@@ -4,8 +4,8 @@
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],root=document.documentElement;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,touch=matchMedia('(pointer:coarse)').matches;
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t),part=(p,a,b)=>clamp((p-a)/(b-a)),ink=c=>{const n=parseInt(c.slice(1),16);return ((n>>16)*.299+(n>>8&255)*.587+(n&255)*.114)>140?'#000':'#fff'};
-/* The logo's two letters come from the page itself, so there is only one copy of them. */
-const letters=$('.letters'),[A,Z]=$$('path',letters).map(p=>new Path2D(p.getAttribute('d')));
+/* The logo comes from the page itself, so there is only one copy of it: the A, the S, and the name under them. */
+const letters=$('.letters'),[A,Z,N]=$$('path',letters).map(p=>new Path2D(p.getAttribute('d')));
 root.classList.add('js');try{history.scrollRestoration='manual'}catch(e){}
 let lenis=null;try{if(!calm&&window.Lenis)lenis=new Lenis({lerp:.11,wheelMultiplier:1,anchors:false})}catch(e){}
 const jump=(y,t)=>{if(lenis)lenis.scrollTo(y,{duration:t||1.3,easing:x=>1-Math.pow(1-x,4)});else scrollTo({top:y,behavior:'auto'})};
@@ -21,8 +21,8 @@ try{const small=Math.min(innerWidth,innerHeight)<700||touch;wall=new Wall($('.wa
 catch(e){wall=null;stage.style.background='#000 url(p/wall.webp) center/cover';light()}
 setTimeout(light,3500);
 function measure(){
- const r=stage.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),W=stage.clientWidth,H=stage.clientHeight,b=$$('.letters svg').map(s=>{const q=s.getBoundingClientRect();const v=s.viewBox.baseVal,k=q.width/v.width;return{x:q.left-r.left-v.x*k,y:q.top-r.top-v.y*k,k}});
- sheet.width=Math.round(W*d);sheet.height=Math.round(H*d);/* the camera flies through the roomiest part of the letters: one spot for wide screens, another for tall ones */const [i,fx,fy,fw,fh]=letters.dataset[W>H?'wide':'tall'].split(',').map(Number),f={x:b[i].x+fx*b[i].k,y:b[i].y+fy*b[i].k};geo={W,H,d,b,f,big:Math.max(W/(fw*b[i].k),H/(fh*b[i].k))*1.04,top:at(open),run:open.offsetHeight-H};
+ const r=stage.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),W=stage.clientWidth,H=stage.clientHeight,b=$$('.letters svg').map(s=>{const q=s.getBoundingClientRect();const v=s.viewBox.baseVal,k=q.width/v.width;return{x:q.left-r.left-v.x*k,y:q.top-r.top-v.y*k,k}}),name=b.pop();
+ sheet.width=Math.round(W*d);sheet.height=Math.round(H*d);/* the camera flies through the roomiest part of the letters: one spot for wide screens, another for tall ones */const [i,fx,fy,fw,fh]=letters.dataset[W>H?'wide':'tall'].split(',').map(Number),f={x:b[i].x+fx*b[i].k,y:b[i].y+fy*b[i].k};geo={W,H,d,b,name,f,big:Math.max(W/(fw*b[i].k),H/(fh*b[i].k))*1.04,top:at(open),run:open.offsetHeight-H};
  if(wall){const q=Math.min(d,touch?2:1.5,2560/W);wall.size(Math.round(W*q),Math.round(H*q))}sheetKey='';findTurn();root.classList.add('sheeted');
 }
 // Where the camera is at moment e (0 to 1) of the flight, and where each letter lands on the sheet.
@@ -36,6 +36,7 @@ function drawSheet(p){
  const {b}=geo,o=pose(e),s=o.s;
  ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='source-over';ctx.fillStyle='#000';ctx.fillRect(0,0,sheet.width,sheet.height);ctx.globalCompositeOperation='destination-out';
  b.forEach((q,i)=>{place(q,o);ctx.fill(i?Z:A,'evenodd');/* a thin white cut edge, so the letters read over dark websites too */ctx.save();ctx.globalCompositeOperation='source-over';ctx.clip(i?Z:A,'evenodd');ctx.strokeStyle='#fff';ctx.lineWidth=2.2/Math.pow(s,.75);ctx.stroke(i?Z:A);ctx.restore()});
+ /* the name rides along with the letters and fades as you set off */const a=1-part(p,.02,.1);if(a>0){place(geo.name,o);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=a;ctx.fillStyle='#fff';ctx.fill(N,'evenodd');ctx.globalAlpha=1}
 }
 function opening(y,dt,t){
  const p=calm?0:clamp((y-geo.top)/geo.run),near=y<geo.top+open.offsetHeight&&!document.hidden;
