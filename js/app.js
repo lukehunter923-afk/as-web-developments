@@ -6,7 +6,7 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,touch=matchMedi
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t),part=(p,a,b)=>clamp((p-a)/(b-a)),ink=c=>{const n=parseInt(c.slice(1),16);return ((n>>16)*.299+(n>>8&255)*.587+(n&255)*.114)>140?'#000':'#fff'};
 /* The logo comes from the page itself, so there is only one copy of it: the A, the S, and the name under them. */
 const letters=$('.letters'),[A,Z,N]=$$('path',letters).map(p=>new Path2D(p.getAttribute('d')));
-root.classList.add('js');try{history.scrollRestoration='manual'}catch(e){}
+root.classList.add('js');if($('script[data-account-tier="free"]'))root.classList.add('badge');/* Netlify's free plan adds a badge in the corner: the page leaves room for it */try{history.scrollRestoration='manual'}catch(e){}
 let lenis=null;try{if(!calm&&window.Lenis)lenis=new Lenis({lerp:.11,wheelMultiplier:1,anchors:false})}catch(e){}
 const jump=(y,t)=>{if(lenis)lenis.scrollTo(y,{duration:t||1.3,easing:x=>1-Math.pow(1-x,4)});else scrollTo({top:y,behavior:'auto'})};
 const at=el=>el.getBoundingClientRect().top+scrollY,mouse={x:0,y:0,tx:0,ty:0};

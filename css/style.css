@@ -79,3 +79,10 @@ h2{font-size:clamp(38px,6vw,150px);text-wrap:balance}.intro p{max-width:34em;tex
 @media (max-width:700px){.nav nav{font-size:15px;gap:0}.nav a{padding:0 9px}.nav .home{padding:0 8px 0 11px}.nav .home svg{height:20px}.nav .call{padding:0 13px}.foot{grid-template-columns:1fr}.foot p:last-child{justify-self:start}.keys i:nth-child(2n){display:none}}
 @media (max-width:412px){.nav nav{font-size:14px}.nav a{padding:0 7px}.nav .home{padding:0 6px 0 10px}.nav .home svg{height:18px}.nav .call{padding:0 11px}}@media (max-width:366px){.nav a{padding:0 6px}.nav .home{padding:0 5px 0 9px}.nav .call{padding:0 10px}}@media (max-width:339px){.nav nav{font-size:13px;padding:4px}.nav a{padding:0 4px}.nav .home{padding:0 3px 0 8px}.nav .home svg{height:15px}.nav .call{padding:0 9px}}
 @media (prefers-reduced-motion:reduce){.js .open{height:auto}.lit .blind{transition:none}.big *,.tick span,.w3 u::after{animation:none!important}}
+
+/* room for Netlify's badge, bottom right, only when it is there */
+@media (max-aspect-ratio:1/1) and (max-width:860px){.badge .line{transform:translateY(-50px)}}
+@media (max-aspect-ratio:1/1) and (max-width:480px){.badge .pin{padding-bottom:64px}}
+@media (max-aspect-ratio:1/1) and (max-width:480px) and (max-height:600px){.badge .cap p{display:none}.badge .cap{min-height:104px}}
+@media (min-height:481px) and (max-height:1150px) and (min-aspect-ratio:1/1){.badge .pin{padding-bottom:56px}}
+@media (max-height:480px) and (min-aspect-ratio:1/1){.badge .letters{--around:148px}.badge .cap{padding-right:194px}.badge .cap h3{white-space:normal;font-size:20px}}
